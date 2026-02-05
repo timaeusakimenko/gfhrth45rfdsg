@@ -1,0 +1,39 @@
+﻿services:
+  # Сервис бота
+  bot:
+    build: .
+    container_name: tiktok_bot
+    restart: always
+    env_file:
+      - .env
+    # Переопределяем подключение к БД специально для Докера
+    # Внутри сети Docker хост базы данных называется 'db', а не 'localhost'
+    environment:
+      - DB_URL=postgresql+asyncpg://postgres:postgres@db:5432/tiktok_bot
+    depends_on:
+      - db
+    networks:
+      - tiktok_net
+
+  # Сервис Базы Данных (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: tiktok_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tiktok_bot
+    volumes:
+      # Сохраняем данные БД на диске хоста, чтобы они не исчезли при перезапуске
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432" # Открываем порт наружу (опционально, для доступа через pgAdmin)
+    networks:
+      - tiktok_net
+
+volumes:
+  pg_data:
+
+networks:
+  tiktok_net:
